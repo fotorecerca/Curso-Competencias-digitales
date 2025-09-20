@@ -1,0 +1,597 @@
+
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guía de Competencias Digitales</title>
+    <!-- 1. Incluimos Tailwind CSS para los estilos y Google Fonts -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Lato', sans-serif;
+            background-color: #f8fafc; /* slate-50 */
+        }
+        /* -- NOMBRES DE COLORES PERSONALIZADOS -- */
+        :root {
+            --color-primario: #0d9488; /* teal-600 */
+            --color-primario-hover: #0f766e; /* teal-700 */
+            --color-secundario: #f59e0b; /* amber-500 */
+            --color-secundario-hover: #d97706; /* amber-600 */
+            --color-fondo: #f8fafc; /* slate-50 */
+            --color-borde: #e2e8f0; /* slate-200 */
+        }
+        /* Animación para la aparición suave del contenido */
+        .view-content { animation: fadeIn 0.5s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .nav-button.active {
+            background-color: var(--color-primario);
+            color: white;
+            box-shadow: 0 4px 14px 0 rgba(13, 148, 136, 0.39);
+        }
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out, padding 0.3s ease-out;
+            padding: 0 1.5rem;
+        }
+        .accordion-item.open .accordion-content {
+            max-height: 500px; /* Altura suficiente para el contenido */
+            padding: 1rem 1.5rem 1.5rem 1.5rem;
+        }
+        .accordion-item.open .accordion-arrow {
+            transform: rotate(180deg);
+        }
+        .modal-overlay { transition: opacity 0.3s ease; }
+        .modal-panel { transition: transform 0.3s ease, opacity 0.3s ease; }
+        
+        /* Estilos para el contenido del modal */
+        #modal-content h3, #gemini-result-text h3 {
+            font-size: 1.125rem;
+            font-weight: 700;
+            color: #334155; /* slate-700 */
+            margin-top: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+         #modal-content p, #gemini-result-text p {
+            line-height: 1.6;
+            margin-bottom: 1rem;
+        }
+        #modal-content ul, #gemini-result-text ul {
+            list-style-position: inside;
+            list-style-type: disc;
+            margin-left: 0.5rem;
+            margin-bottom: 1rem;
+        }
+         #gemini-result-text strong { color: var(--color-primario); }
+
+        /* Estilo para el spinner de carga */
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--color-primario);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="text-slate-700">
+
+    <div class="min-h-screen flex flex-col">
+        <!-- CABECERA Y NAVEGACIÓN SUPERIOR -->
+        <header class="bg-white shadow-md sticky top-0 z-20">
+            <div class="container mx-auto px-6 py-4">
+                <div class="flex flex-col sm:flex-row justify-between items-center">
+                    <div class="mb-4 sm:mb-0 flex items-center">
+                        <div class="text-left">
+                            <h1 class="text-2xl font-bold text-slate-800">
+                                Curso de <span class="text-[var(--color-primario)]">Competencias Digitales</span>
+                            </h1>
+                            <p class="text-sm text-slate-500">Guía de contenidos y objetivos del curso</p>
+                        </div>
+                    </div>
+                    <!-- Los botones de navegación se generan aquí con JS -->
+                    <nav id="top-nav" class="flex flex-wrap justify-center gap-2"></nav>
+                </div>
+            </div>
+        </header>
+
+        <!-- CONTENIDO PRINCIPAL -->
+        <main id="main-content" class="flex-1 container mx-auto p-6 md:p-8">
+            <!-- El contenido de cada módulo se mostrará aquí -->
+        </main>
+    </div>
+    
+    <!-- MODAL (Ventana emergente para detalles) -->
+    <div id="modal" class="modal-overlay fixed inset-0 bg-black/60 flex items-center justify-center p-4 hidden opacity-0 z-50">
+        <div class="modal-panel w-full max-w-3xl max-h-[90vh] flex flex-col bg-[var(--color-fondo)] rounded-2xl shadow-2xl opacity-0 transform scale-95">
+             <div class="flex-shrink-0 p-4 border-b border-[var(--color-borde)] flex justify-between items-center">
+                <h2 id="modal-title" class="text-xl font-bold text-slate-800"></h2>
+                <button id="close-modal" class="w-10 h-10 flex items-center justify-center bg-white rounded-full text-slate-600 hover:bg-slate-200 transition-colors text-2xl">&times;</button>
+             </div>
+             <div id="modal-content" class="p-8 overflow-y-auto"></div>
+        </div>
+    </div>
+
+    <!-- MODAL PARA FUNCIONES DE IA (GEMINI) -->
+    <div id="gemini-modal" class="modal-overlay fixed inset-0 bg-black/60 flex items-center justify-center p-4 hidden opacity-0 z-50">
+        <div class="modal-panel w-full max-w-2xl max-h-[90vh] flex flex-col bg-[var(--color-fondo)] rounded-2xl shadow-2xl opacity-0 transform scale-95">
+            <div class="flex-shrink-0 p-4 border-b border-[var(--color-borde)] flex justify-between items-center">
+                <h2 id="gemini-modal-title" class="text-xl font-bold text-slate-800">Asistente con IA</h2>
+                <button id="close-gemini-modal" class="w-10 h-10 flex items-center justify-center bg-white rounded-full text-slate-600 hover:bg-slate-200 transition-colors text-2xl">&times;</button>
+            </div>
+            <div class="p-8 overflow-y-auto">
+                <div id="gemini-form-view">
+                    <!-- El formulario específico se inyectará aquí -->
+                </div>
+                <div id="gemini-loading-view" class="hidden text-center py-8">
+                    <div class="loader mx-auto"></div>
+                    <p class="mt-4 text-slate-600">Generando respuesta, por favor espera...</p>
+                </div>
+                <div id="gemini-result-view" class="hidden">
+                    <div id="gemini-result-text" class="bg-white p-6 rounded-lg border border-slate-200 text-slate-700"></div>
+                    <div class="flex justify-end gap-2 mt-4">
+                        <button id="gemini-back-btn" class="text-sm bg-slate-200 text-slate-700 font-bold py-2 px-4 rounded-lg hover:bg-slate-300 transition-colors">Volver</button>
+                        <button id="gemini-copy-btn" class="text-sm bg-teal-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-teal-700 transition-colors">Copiar Texto</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- PLANTILLAS HTML (son como moldes que JavaScript usará) -->
+    <template id="welcome-template">
+        <div class="view-content bg-white p-8 rounded-xl shadow-lg border border-[var(--color-borde)]">
+            <div class="text-center">
+                 <h2 class="text-3xl font-bold text-slate-900">¡Bienvenido/a al curso!</h2>
+                 <p class="mt-4 text-lg text-slate-600 max-w-3xl mx-auto">Esta guía interactiva te ayudará a seguir el temario del curso. Usa los botones de la parte superior para navegar entre los diferentes módulos. ¡Haz clic en cualquiera de ellos para comenzar!</p>
+                 <div class="mt-8 text-6xl text-[var(--color-primario)]">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-24 w-24 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
+                 </div>
+            </div>
+        </div>
+    </template>
+    
+    <template id="module-template">
+        <div class="view-content">
+            <div class="bg-white p-8 rounded-xl shadow-lg border border-[var(--color-borde)] mb-8 text-center">
+                <h2 class="text-3xl font-bold text-slate-800" data-content="title"></h2>
+                <p class="text-lg text-slate-500 mt-2" data-content="subtitle"></p>
+            </div>
+            <div class="space-y-4" data-content="accordion">
+                <!-- Los items del acordeón se insertarán aquí -->
+            </div>
+        </div>
+    </template>
+
+    <script>
+    // =================================================================
+    // 2. EL CORAZÓN DE TU GUÍA: EL OBJETO CON EL CONTENIDO DEL CURSO
+    // =================================================================
+    const cursoContenido = {
+        "modulo1": {
+            title: "Módulo 1: Uso básico del sistema operativo",
+            subtitle: "Aprende a manejar el ordenador desde cero: encender, apagar, y organizar tus archivos.",
+            fichas: [
+                { id: "so-1", title: "Versiones y Sistemas Operativos", content: "Existen diferentes 'cerebros' para los ordenadores y móviles. Los más comunes son Windows, macOS y Linux para ordenadores, y Android e iOS para móviles.", detailedContent: `<p>Piensa en el Sistema Operativo (SO) como el director de una orquesta. No toca ningún instrumento, pero se asegura de que todos los músicos (los programas, el ratón, el teclado) trabajen juntos en armonía. Es la primera pantalla que ves al encender cualquier dispositivo.</p><h3>¿Cuáles son los más importantes?</h3><ul><li><b>Windows:</b> Es el más utilizado en ordenadores de todo el mundo. Es conocido por su compatibilidad con una gran cantidad de programas y juegos.</li><li><b>macOS:</b> Es el sistema de los ordenadores de Apple (Mac). Es famoso por su diseño cuidado y su facilidad de uso.</li><li><b>Android y iOS:</b> Son los reyes de los dispositivos móviles. Android está en la mayoría de los teléfonos (Samsung, Xiaomi, etc.), mientras que iOS es exclusivo de los iPhone y iPad de Apple.</li></ul><p>Aunque parezcan diferentes, todos comparten una base común: un escritorio, iconos para lanzar programas y ventanas para trabajar. Una vez que aprendes a usar uno, es mucho más fácil adaptarte a los demás.</p>`, questions: ["¿Qué sistema operativo crees que estás usando ahora mismo en tu ordenador o móvil?", "¿Has usado alguna vez un sistema operativo diferente al que tienes habitualmente?", "Si pudieras diseñar un sistema operativo, ¿qué cosa divertida o útil le añadirías?"] },
+                { id: "so-2", title: "Inicio, Apagado e Hibernación", content: "Aprende a iniciar, apagar y suspender tu ordenador correctamente para cuidar su funcionamiento y ahorrar energía.", detailedContent: `<p>Estos tres procesos son fundamentales para el día a día, y entender la diferencia te ayudará a cuidar tu equipo.</p><ul><li><b>Apagar:</b> Cierra todos los programas y corta completamente la energía. Es la mejor opción si no vas a usar el ordenador durante muchas horas o al final del día. Ayuda a que el sistema se 'refresque'.</li><li><b>Suspender (o Reposo):</b> Pone el ordenador en un estado de muy bajo consumo, pero mantiene tu trabajo guardado en la memoria RAM. Al volver, todo estará tal y como lo dejaste en segundos. Ideal para pausas cortas, como la hora de comer.</li><li><b>Hibernar:</b> Es un punto intermedio. Guarda tu sesión actual en el disco duro (que no necesita energía constante) y luego se apaga. Tarda un poco más en 'despertar' que la suspensión, pero no consume nada de energía. Es útil si te vas por varias horas pero no quieres cerrar tus programas.</li></ul><p><strong>¿Por qué es importante apagarlo bien?</strong> Si apagas el ordenador directamente del botón de encendido (manteniéndolo pulsado), es como si le dieras un 'susto'. Podrías dañar algún archivo o hacer que el próximo arranque sea más lento.</p>`, questions: ["¿Qué opción usas más a menudo: apagar, suspender o hibernar?", "¿Alguna vez has perdido un trabajo por no haberlo guardado antes de apagar el ordenador?", "Si tu ordenador fuera un electrodoméstico, ¿la suspensión sería como dejar la TV en 'standby'?"] },
+                { id: "so-3", title: "Programas Básicos Esenciales", content: "Conoce las herramientas que vienen instaladas por defecto y que te permitirán realizar las tareas más comunes desde el primer día.", detailedContent: `<p>Tu sistema operativo viene con una 'caja de herramientas' básica para que puedas empezar a trabajar sin necesidad de instalar nada más. Los tres más importantes son:</p><ul><li><b>Navegador Web:</b> Es tu puerta de entrada a Internet. Con él puedes leer noticias, ver vídeos, usar el correo... Ejemplos: Microsoft Edge (en Windows), Safari (en macOS), Google Chrome.</li><li><b>Explorador de Archivos:</b> Es la herramienta que te permite ver y organizar todas las carpetas y archivos de tu ordenador. Desde aquí puedes mover, copiar, renombrar o eliminar cualquier documento.</li><li><b>Visor de Imágenes:</b> Un programa sencillo que se abre automáticamente cuando haces doble clic en una foto. Te permite verla, girarla, o hacer zoom.</li></ul><p>Además de estos, es común encontrar una calculadora, un bloc de notas para escribir texto simple y un reproductor de música o vídeo.</p>`, questions: ["¿Cuál de estos tres programas básicos crees que usarás más en tu día a día?", "Abre el explorador de archivos. ¿Cuántas carpetas ves en la sección 'Documentos'?", "Si tuvieras que explicarle a un amigo qué es un navegador, ¿qué le dirías?"] },
+                { id: "so-4", title: "Gestión de Archivos y Carpetas", content: "Aprende a organizar tu información digital creando carpetas y gestionando archivos para tener todo siempre a mano y ordenado.", detailedContent: `<p>Un ordenador desordenado es tan poco práctico como un escritorio lleno de papeles sin clasificar. La clave para una buena organización son las carpetas.</p><h3>La analogía del archivador:</h3><p>Piensa en la carpeta 'Documentos' como un gran archivador. Dentro, puedes crear carpetas para cada 'cajón': 'Facturas', 'Fotos', 'Proyectos del Curso', etc. Dentro de 'Fotos', a su vez, puedes crear más carpetas por año: '2023', '2024'...</p><h3>Acciones básicas que debes dominar:</h3><ul><li><b>Crear:</b> Clic derecho en un espacio en blanco > Nuevo > Carpeta.</li><li><b>Renombrar:</b> Clic derecho sobre el archivo o carpeta > Cambiar nombre.</li><li><b>Copiar y Pegar:</b> Para duplicar un archivo. Clic derecho > Copiar, y luego en el destino, Clic derecho > Pegar.</li><li><b>Cortar y Pegar:</b> Para mover un archivo de un sitio a otro.</li><li><b>Eliminar:</b> Para enviar un archivo a la Papelera de Reciclaje. ¡Ojo! Vaciar la papelera lo borra para siempre.</li></ul>`, questions: ["¿Cómo tienes organizadas las fotos en tu móvil o en tu ordenador ahora mismo?", "Crea una nueva carpeta en tu escritorio y ponle de nombre 'Prueba del Curso'. ¿Te ha resultado fácil?", "¿Cuál crees que es la diferencia entre 'Copiar' y 'Cortar'?"] },
+            ]
+        },
+        "modulo2": {
+            title: "Módulo 2: Tratamiento de la información",
+            subtitle: "Descubre cómo navegar por Internet de forma eficaz y segura para encontrar lo que buscas.",
+            fichas: [
+                 { id: "info-1", title: "Navegadores Web", content: "Un navegador es el programa que usas para acceder a Internet. Los más populares son Google Chrome, Mozilla Firefox, Microsoft Edge y Safari.", detailedContent: `<p>Si Internet fuera una inmensa red de carreteras, el navegador sería tu coche. Te permite moverte de un punto a otro (de una página web a otra) de forma rápida y sencilla.</p><h3>¿Son todos iguales?</h3><p>Aunque todos sirven para lo mismo, tienen pequeñas diferencias en velocidad, diseño o funciones extra. Lo bueno es que son gratuitos, ¡así que puedes probar varios y quedarte con el que más te guste! Hoy en día, la mayoría de las páginas web se ven bien en todos los navegadores importantes.</p>`, questions: ["¿Qué navegador web estás usando para ver esta guía?", "¿Has probado alguna vez un navegador diferente al que usas siempre? ¿Notaste alguna diferencia?", "Si un navegador es el coche, ¿qué sería la 'barra de direcciones' donde escribes www.google.com?"] },
+                { id: "info-2", title: "Uso del Navegador (Pestañas, Historial, Favoritos)", content: "Domina las pestañas para ver varias páginas a la vez, el historial para no perder el rastro y los favoritos para guardar tus sitios preferidos.", detailedContent: `<p>Estas tres herramientas son el 'salpicadero' de tu coche-navegador. Dominarlas te hará la navegación mucho más cómoda.</p><ul><li><b>Pestañas:</b> Son como tener varias hojas abiertas sobre tu mesa. Puedes estar leyendo el periódico en una, mientras consultas tu correo en otra y escuchas música en una tercera.</li><li><b>Historial:</b> Es la memoria de tu navegador. Guarda un registro de todas las páginas que has visitado. Es muy útil si un día viste algo interesante pero no recuerdas la dirección exacta de la página.</li><li><b>Favoritos (o Marcadores):</b> Son accesos directos. Cuando encuentras una página que quieres visitar a menudo, la guardas en favoritos para poder acceder a ella con un solo clic, sin tener que escribir la dirección cada vez.</li></ul>`, questions: ["Abre una nueva pestaña ahora mismo y busca el tiempo que hace en tu ciudad. ¿Has podido volver a esta guía fácilmente?", "¿Qué página web guardarías en tus favoritos ahora mismo?", "¿Crees que es útil que el historial guarde todo lo que visitas, o te preocupa por la privacidad?"] },
+                { id: "info-3", title: "Configuración Básica del Navegador", content: "Personaliza tu navegador eligiendo tu página de inicio, tu buscador preferido y aprendiendo a limpiar la caché para mejorar el rendimiento.", detailedContent: `<p>Tu navegador se puede adaptar a tus gustos. Las opciones más comunes que puedes cambiar son:</p><ul><li><b>Página de inicio:</b> Es la página que se carga automáticamente cada vez que abres el navegador. Puedes poner tu periódico favorito, el buscador de Google o la página del curso.</li><li><b>Buscador predeterminado:</b> Es el motor de búsqueda que se usa cuando escribes algo en la barra de direcciones. Normalmente es Google, pero puedes cambiarlo a otros como DuckDuckGo (más privado) o Bing.</li><li><b>Borrar la caché:</b> La 'caché' es una pequeña memoria donde el navegador guarda partes de las páginas que visitas para que la próxima vez carguen más rápido. A veces, esta memoria se 'ensucia' y causa pequeños fallos. Borrarla es como hacer una limpieza general para que todo vuelva a funcionar bien.</li></ul>`, questions: ["¿Cuál es tu página de inicio actual? ¿Te gustaría cambiarla? ¿Por cuál?", "Además de Google, ¿conoces algún otro buscador de información?", "¿Entiendes ahora por qué a veces el soporte técnico te dice 'pruebe a borrar la caché'?"] },
+                { id: "info-4", title: "Búsqueda de Información y Buscadores", content: "Aprende a usar buscadores como Google para encontrar información fiable y relevante de forma rápida y eficiente.", detailedContent: `<p>Saber buscar en Internet es una de las habilidades digitales más importantes. No se trata solo de escribir una palabra, sino de 'hablarle' al buscador para que entienda lo que necesitas.</p><h3>Trucos para buscar mejor:</h3><ul><li><b>Usa palabras clave:</b> En lugar de escribir "¿a qué hora cierra la biblioteca de mi barrio?", prueba con "horario biblioteca [nombre de tu barrio]". Es más directo.</li><li><b>Usa comillas para frases exactas:</b> Si buscas "receta de tortilla de patatas", te encontrará páginas que contengan exactamente esa frase.</li><li><b>Sé crítico con los resultados:</b> Los primeros resultados no siempre son los mejores o los más fiables. Fíjate si la fuente es un periódico conocido, una institución oficial o un blog personal.</li></ul>`, questions: ["Busca en Google: 'mejores películas de comedia'. ¿Estás de acuerdo con los primeros resultados?", "Intenta buscar tu propio nombre entre comillas. ¿Aparece algo sobre ti?", "¿Cómo podrías saber si una noticia que lees en una web es verdadera o falsa?"] },
+                { id: "info-5", title: "Almacenamiento y Recuperación", content: "Aprende a descargar y guardar contenido de Internet en tu ordenador, como imágenes, documentos PDF o programas.", detailedContent: `<p>Internet no es solo para 'mirar', también es para 'coger'. Cuando encuentras algo útil, puedes guardarlo en tu ordenador.</p><h3>¿Cómo se hace?</h3><p>Normalmente, encontrarás un botón o enlace que dice 'Descargar', 'Download' o un icono de una flecha hacia abajo. Al hacer clic, el navegador guardará el archivo en tu ordenador.</p><h3>¿Dónde se guardan los archivos?</h3><p>La mayoría de los navegadores tienen una carpeta por defecto llamada <b>'Descargas'</b>. Es importante que sepas dónde está esta carpeta para poder encontrar los archivos que has bajado. Desde ahí, puedes moverlos a otras carpetas más específicas (por ejemplo, mover un PDF de una factura a tu carpeta 'Facturas').</p>`, questions: ["Busca una imagen de un paisaje que te guste, haz clic derecho sobre ella y elige 'Guardar imagen como...'. ¿Has conseguido guardarla en tu escritorio?", "¿Has descargado alguna vez un programa? ¿Qué pasos seguiste?", "¿Crees que es seguro descargar archivos de cualquier página web? ¿Por qué?"] }
+            ]
+        },
+        "modulo3": {
+            title: "Módulo 3: Comunicación",
+            subtitle: "Conéctate con otros a través del correo electrónico, las videollamadas y gestiona tu imagen online.",
+            fichas: [
+                { id: "com-1", title: "El Correo Electrónico", content: "El email es una herramienta clave para comunicarte, recibir notificaciones o registrarte en servicios. Veremos cómo funcionan Gmail u Outlook.", detailedContent: `<p>El correo electrónico (o email) es tu dirección personal en Internet. Se compone de dos partes separadas por una arroba (@): tu <b>nombre de usuario</b> y el <b>proveedor del servicio</b> (por ejemplo, <i>juan.perez@gmail.com</i>).</p><h3>Partes de un email:</h3><ul><li><b>Para:</b> La dirección del destinatario principal.</li><li><b>CC (Con Copia):</b> Para enviar una copia a otras personas, que verán que los demás también la han recibido.</li><li><b>CCO (Con Copia Oculta):</b> Igual que el CC, pero los destinatarios no pueden ver a quién más se le ha enviado el correo. Es muy útil para proteger la privacidad cuando envías un email a mucha gente.</li><li><b>Asunto:</b> Un título breve que resume de qué trata el correo. ¡Es muy importante rellenarlo siempre!</li><li><b>Cuerpo:</b> El mensaje en sí.</li><li><b>Adjuntar:</b> La opción para enviar archivos (fotos, documentos, etc.) junto con tu correo.</li></ul>`, questions: ["¿Tienes una cuenta de correo electrónico? ¿La usas a menudo?", "¿Cuál crees que es la diferencia principal entre comunicarse por email y por WhatsApp?", "Imagina que tienes que enviar tu currículum por email. ¿Qué pondrías en el campo 'Asunto'?"],
+                  geminiFeature: { type: 'email', buttonText: '✨ Redactor de Emails' }
+                },
+                { id: "com-2", title: "Configuración de Correo (POP, IMAP, SMTP)", content: "Estos son protocolos que permiten usar tu correo en programas de ordenador (como Outlook) o en el móvil.", detailedContent: `<p>Puede que estos nombres te suenen a chino, pero la idea es simple. Son las 'instrucciones' que usan los programas de correo para conectarse a tu buzón.</p><p>La analogía de la oficina de correos:</p><ul><li><b>IMAP (el más recomendable):</b> Es como tener un buzón en la 'nube'. Si lees un correo en tu móvil, también aparecerá como leído en tu ordenador. Todo está sincronizado.</li><li><b>POP:</b> Es como si el cartero te trajera las cartas a casa. Una vez que las descargas en tu ordenador, desaparecen del servidor. Es un sistema más antiguo y menos práctico si usas varios dispositivos.</li><li><b>SMTP:</b> Este es sencillo, es el 'cartero' que se encarga de ENVIAR tus correos. Solo se usa para mandar, no para recibir.</li></ul><p>Hoy en día, la mayoría de las aplicaciones de correo configuran esto automáticamente cuando introduces tu dirección y contraseña.</p>`, questions: ["¿Consultas tu correo en más de un dispositivo (móvil y ordenador, por ejemplo)? Si es así, ¡estás usando IMAP!", "¿Qué problemas crees que podrías tener si usaras el protocolo POP y tu ordenador se estropeara?", "¿Te parece útil tener un programa específico para el correo, o prefieres acceder siempre desde la página web?"] },
+                { id: "com-3", title: "Videoconferencias Básicas", content: "Herramientas como Skype, Google Meet o Zoom te permiten hablar y ver a otras personas a través de Internet.", detailedContent: `<p>Las videoconferencias han revolucionado la forma en que nos comunicamos, permitiéndonos estar 'cara a cara' con personas que están a miles de kilómetros.</p><h3>Consejos para una buena videollamada:</h3><ul><li><b>Buena conexión a Internet:</b> Es lo más importante para que la imagen y el sonido no se corten.</li><li><b>Busca un lugar tranquilo y bien iluminado:</b> Evita tener una ventana detrás de ti, ya que te verás a contraluz. La luz debe venir de frente.</li><li><b>Usa auriculares:</b> Mejorará mucho la calidad del sonido y evitará ecos.</li><li><b>El botón de 'Silenciar' (Mute):</b> Es tu mejor amigo. Si no estás hablando, silencia tu micrófono para evitar que se cuele ruido de fondo.</li><li><b>Mira a la cámara:</b> Intenta mirar de vez en cuando a la cámara de tu ordenador en lugar de a la pantalla. Así, la otra persona sentirá que la estás mirando a los ojos.</li></ul>`, questions: ["¿Has participado alguna vez en una videollamada? ¿Cómo fue la experiencia?", "¿Para qué usarías tú una videoconferencia: trabajo, familia, amigos, formación...?", "¿Qué crees que es lo más difícil de comunicarse a través de una pantalla en lugar de en persona?"] },
+                { id: "com-4", title: "Identidad Digital: Tu Imagen en Internet", content: "Todo lo que haces en Internet crea tu 'identidad digital'. Es importante ser consciente de la imagen que proyectas y cómo proteger tu privacidad.", detailedContent: `<p>Tu identidad digital es la suma de todo lo que publicas sobre ti en Internet. Es tu 'yo' online, visible para los demás. Incluye:</p><ul><li>Tu perfil en redes sociales (Facebook, Instagram, LinkedIn).</li><li>Los comentarios que dejas en noticias o foros.</li><li>Las fotos y vídeos que subes.</li><li>Las reseñas que escribes sobre productos o servicios.</li></ul><h3>¿Por qué es importante cuidarla?</h3><p>Cada vez es más común que las empresas busquen a los candidatos en Internet antes de una entrevista de trabajo. Lo que publicas puede dar una imagen positiva o negativa de ti. Además, gestionar bien tu identidad digital implica proteger tu privacidad, decidiendo qué información haces pública y cuál no.</p><p>Un buen consejo es: <b>"No publiques en Internet nada que no pondrías en un tablón de anuncios en la plaza de tu pueblo".</b></p>`, questions: ["Busca tu nombre en Google. ¿Qué es lo primero que aparece?", "Revisa la configuración de privacidad de tu red social favorita. ¿Sabes quién puede ver tus publicaciones?", "¿Te has arrepentido alguna vez de haber publicado algo en Internet?"] },
+                { id: "com-5", title: "Preparación para Entrevistas", content: "Aprende a preparar las preguntas más comunes en una entrevista de trabajo para ganar confianza.", detailedContent: `<p>Una entrevista de trabajo puede generar nervios, pero una buena preparación es la clave del éxito. No se trata de memorizar respuestas, sino de tener claras tus ideas y saber cómo comunicarlas.</p><h3>¿Qué buscan los entrevistadores?</h3><ul><li>Saber si encajas con el equipo y la empresa.</li><li>Comprobar que tienes las habilidades necesarias para el puesto.</li><li>Entender tu motivación e interés por el trabajo.</li></ul><p>Usar nuestro asistente de IA te ayudará a practicar las preguntas más habituales y a pensar en cómo enfocar tus respuestas para destacar tus puntos fuertes.</p>`, questions: ["¿Cuál crees que es la pregunta más difícil de responder en una entrevista?", "¿Qué es lo que más te preocupa a la hora de enfrentarte a una entrevista de trabajo?"],
+                  geminiFeature: { type: 'interview', buttonText: '✨ Preparador de Entrevistas' }
+                },
+            ]
+        },
+        "modulo4": {
+            title: "Módulo 4: Creación de contenido",
+            subtitle: "Crea tus propios documentos, presentaciones y aprende a usar contenido de Internet de forma legal.",
+            fichas: [
+                 { id: "crea-1", title: "Herramientas Ofimáticas Básicas", content: "Aprende a usar un 'procesador de textos' (como Word) para escribir documentos, y un programa de 'presentaciones' (como PowerPoint) para crear diapositivas.", detailedContent: `<p>Estas herramientas son el equivalente digital de la máquina de escribir y el proyector de diapositivas, pero con superpoderes.</p><ul><li><b>Procesador de Textos (Word, Google Docs):</b> Sirve para crear cualquier tipo de documento escrito: un currículum, una carta, un informe, los apuntes del curso... Te permite cambiar el tipo de letra, el tamaño, los colores, añadir imágenes, revisar la ortografía y mucho más.</li><li><b>Presentaciones (PowerPoint, Google Slides):</b> Se usa para crear un apoyo visual para una exposición oral. Cada 'diapositiva' es como una página donde puedes combinar texto, imágenes y gráficos para que tu explicación sea más clara y atractiva.</li></ul><p>Existen versiones gratuitas y online muy potentes, como las que ofrece Google (Docs y Slides) o Microsoft (Office Online).</p>`, questions: ["¿Qué tipo de documento te sería más útil aprender a crear ahora mismo?", "Si tuvieras que hacer una presentación sobre tu hobby favorito, ¿qué imágenes pondrías en la primera diapositiva?", "¿Cuál crees que es la ventaja de revisar la ortografía con el ordenador en lugar de hacerlo tú mismo?"],
+                   geminiFeature: { type: 'cv', buttonText: '✨ Asistente de Currículum' }
+                },
+                { id: "crea-2", title: "Permisos y Derechos de Uso", content: "Aprende sobre los derechos de autor y las licencias para saber qué imágenes, textos o vídeos de Internet puedes utilizar en tus trabajos.", detailedContent: `<p>El hecho de que algo esté en Internet no significa que sea 'gratis' o que lo podamos usar como queramos. La mayoría de las obras (fotos, textos, música) tienen un autor que posee sus derechos.</p><h3>Conceptos clave:</h3><ul><li><b>Copyright (Todos los derechos reservados):</b> Es la opción más restrictiva. No puedes usar la obra sin el permiso explícito del autor.</li><li><b>Creative Commons (Algunos derechos reservados):</b> Es un sistema de licencias más flexible. El autor te permite usar su obra, pero bajo ciertas condiciones (por ejemplo, que menciones su nombre, o que no la uses para fines comerciales).</li><li><b>Dominio Público:</b> La obra no tiene derechos de autor, normalmente porque ha pasado mucho tiempo desde la muerte de su creador. Puedes usarla como quieras.</li></ul><p>Para evitar problemas, lo mejor es usar bancos de imágenes gratuitos (como Unsplash o Pexels) que te garantizan que puedes usar sus fotos libremente.</p>`, questions: ["¿Sabías que no se pueden coger todas las fotos de Google Imágenes para usarlas en tus presentaciones?", "Busca en Google 'banco de imágenes gratis'. Entra en una de las páginas y descarga una foto que te guste.", "¿Te parece justo que los creadores tengan derechos sobre sus obras en Internet?"] },
+                { id: "crea-3", title: "Formatos de Archivos Comunes", content: "Aprende a diferenciar los formatos más comunes (.pdf, .docx, .jpg) para saber qué tipo de archivo tienes y con qué programa abrirlo.", detailedContent: `<p>La 'extensión' de un archivo (las letras que van después del punto en el nombre, como 'factura.pdf') es como el apellido del archivo. Le dice al ordenador qué tipo de información contiene y qué programa debe usar para abrirlo.</p><h3>Los más habituales:</h3><ul><li><b>Documentos de texto:</b> <i>.docx</i> (Microsoft Word), <i>.odt</i> (LibreOffice Writer), <i>.txt</i> (texto simple, sin formato).</li><li><b>Documentos no editables:</b> <i>.pdf</i> (Adobe Acrobat). Es el formato ideal para compartir documentos, ya que se asegura de que la otra persona lo vea exactamente igual que tú, sin importar qué ordenador o programa tenga.</li><li><b>Imágenes:</b> <i>.jpg</i> (ideal para fotos, comprime mucho el archivo), <i>.png</i> (permite fondos transparentes, ideal para logos), <i>.gif</i> (para pequeñas animaciones).</li><li><b>Audio y Vídeo:</b> <i>.mp3</i> (música), <i>.mp4</i> (vídeo).</li></ul>`, questions: ["¿Por qué crees que los currículums se suelen enviar en formato .pdf y no en .docx?", "Si sacas una foto con tu móvil, ¿en qué formato crees que se guarda?", "¿Te ha pasado alguna vez que no has podido abrir un archivo porque no tenías el programa adecuado?"] }
+            ]
+        },
+        "modulo5": {
+            title: "Módulo 5: Seguridad",
+            subtitle: "Protege tus dispositivos y tu información personal de las amenazas de Internet.",
+            fichas: [
+                { id: "seg-1", title: "Garantizar la Seguridad Básica", content: "Proteger tu información es crucial. Esto incluye usar contraseñas seguras y tener cuidado con los correos o mensajes sospechosos.", detailedContent: `<p>La seguridad en Internet empieza por unos buenos hábitos. El más importante es la gestión de tus contraseñas.</p><h3>¿Cómo crear una contraseña segura?</h3><ul><li><b>Longitud:</b> Cuanto más larga, mejor. Intenta que tenga al menos 12 caracteres.</li><li><b>Variedad:</b> Mezcla mayúsculas, minúsculas, números y símbolos (como !, ?, @, #).</li><li><b>No uses datos personales:</b> Evita tu fecha de nacimiento, el nombre de tu mascota o '123456'.</li><li><b>Una contraseña para cada sitio:</b> No uses la misma contraseña para el banco y para tu red social. Si te roban una, podrían acceder a todo lo demás.</li></ul><p>Otro pilar de la seguridad es desconfiar del <b>phishing</b>: correos o mensajes que se hacen pasar por tu banco o una empresa conocida para que hagas clic en un enlace malicioso y robes tus datos. Si un correo te parece sospechoso, ¡no hagas clic!</p>`, questions: ["¿Cumple tu contraseña del correo los requisitos de una contraseña segura?", "¿Usas la misma contraseña para más de un servicio online?", "¿Has recibido alguna vez un correo electrónico que te pareciera un intento de estafa? ¿Cómo lo identificaste?"] },
+                { id: "seg-2", title: "Rutinas para una Navegación Segura", content: "Asegúrate de que las páginas que visitas son seguras, no descargues archivos de sitios desconocidos y desconfía de ofertas sospechosas.", detailedContent: `<p>Navegar por Internet es como pasear por una gran ciudad: hay zonas seguras y otras que es mejor evitar. Aquí tienes algunas señales para saber si estás en un sitio de confianza:</p><h3>El candado y las 'S':</h3><p>Fíjate en la barra de direcciones de tu navegador. Si la dirección empieza por <b>https://</b> y ves un pequeño <b>icono de un candado</b>, significa que la conexión entre tu ordenador y esa página web es segura y cifrada. Esto es especialmente importante si vas a introducir datos personales o bancarios.</p><h3>Otras rutinas importantes:</h3><ul><li><b>Cuidado con las redes Wi-Fi públicas:</b> Evita realizar operaciones bancarias o introducir contraseñas importantes si estás conectado a una red Wi-Fi abierta (de un aeropuerto, cafetería, etc.), ya que son menos seguras.</li><li><b>Descarga programas solo desde sus páginas oficiales.</b></li><li><b>Mantén tu navegador actualizado:</b> Las actualizaciones suelen incluir mejoras de seguridad importantes.</li></ul>`, questions: ["Mira la barra de direcciones de esta página. ¿Ves el candado de seguridad?", "¿Sueles conectarte a redes Wi-Fi públicas? ¿Qué tipo de cosas haces cuando estás conectado a ellas?", "¿Qué harías si una página te ofrece un premio increíble a cambio de que introduzcas tus datos personales?"] },
+                { id: "seg-3", title: "El Antivirus", content: "Un antivirus es un programa esencial que protege tu ordenador de software malicioso. Windows ya incluye uno muy eficaz.", detailedContent: `<p>Un antivirus es como el sistema inmunitario de tu ordenador. Trabaja silenciosamente en segundo plano para detectar, bloquear y eliminar programas maliciosos (virus, troyanos, spyware) antes de que puedan causar problemas.</p><h3>¿Necesito comprar uno?</h3><p>No necesariamente. <b>Microsoft Defender</b>, el antivirus que viene integrado y activado por defecto en Windows 10 y 11, es una herramienta muy potente y suficiente para la gran mayoría de los usuarios. Lo más importante es asegurarte de que está activo y que permites que se actualice automáticamente.</p><h3>¿Y en el móvil?</h3><p>En los móviles, el riesgo es menor si solo instalas aplicaciones desde las tiendas oficiales (Google Play Store en Android y App Store en iOS), ya que tienen sus propios controles de seguridad. El mayor consejo de seguridad para tu móvil es: <b>usa el sentido común</b> y no instales apps de fuentes desconocidas.</p>`, questions: ["¿Sabes qué antivirus tienes instalado en tu ordenador?", "¿Alguna vez tu antivirus ha detectado una amenaza? ¿Qué hiciste?", "¿Por qué crees que es importante que el antivirus esté siempre actualizado?"] }
+            ]
+        },
+        "modulo6": {
+            title: "Módulo 6: Resolución de problemas",
+            subtitle: "Aprende a realizar el mantenimiento básico de tu ordenador para que funcione bien.",
+            fichas: [
+                { id: "prob-1", title: "Mantenimiento del Sistema Operativo", content: "Las 'actualizaciones' son muy importantes para la seguridad y el rendimiento. Aprende también a usar herramientas para mantener tu disco 'limpio'.", detailedContent: `<p>Para que tu ordenador se mantenga rápido y seguro, necesita un pequeño mantenimiento de vez en cuando. Las dos tareas más importantes son las actualizaciones y la limpieza del disco.</p><h3>Actualizaciones del Sistema:</h3><p>Son como las vacunas para tu ordenador. Los fabricantes (Microsoft, Apple) publican regularmente actualizaciones que corrigen fallos de seguridad y mejoran el funcionamiento del sistema. Es vital tener las actualizaciones automáticas activadas. Ignorar las actualizaciones deja tu ordenador vulnerable a ataques.</p><h3>Limpieza de Disco:</h3><p>Con el tiempo, el disco duro se llena de archivos temporales, descargas antiguas y programas que ya no usas. Esto puede hacer que el ordenador vaya más lento. Windows tiene una herramienta llamada 'Liberador de espacio en disco' que te ayuda a encontrar y eliminar de forma segura todos estos archivos basura para recuperar espacio y agilidad.</p>`, questions: ["¿Sueles instalar las actualizaciones cuando tu ordenador te avisa, o las pospones?", "¿Sabes cuánto espacio libre te queda en el disco duro de tu ordenador?", "Además de los archivos temporales, ¿qué otras cosas crees que podrías borrar para hacer espacio?"] }
+            ]
+        }
+    };
+    
+    // =================================================================
+    // 3. EL MOTOR DE JAVASCRIPT: HACIENDO LA GUÍA INTERACTIVA
+    // =================================================================
+    document.addEventListener('DOMContentLoaded', function () {
+        // --- SELECTORES DE ELEMENTOS DEL DOM ---
+        const topNav = document.getElementById('top-nav');
+        const mainContent = document.getElementById('main-content');
+        
+        const modal = document.getElementById('modal');
+        const modalPanel = modal.querySelector('.modal-panel');
+        const modalTitle = document.getElementById('modal-title');
+        const modalContent = document.getElementById('modal-content');
+        const closeModalBtn = document.getElementById('close-modal');
+
+        const geminiModal = document.getElementById('gemini-modal');
+        const geminiModalPanel = geminiModal.querySelector('.modal-panel');
+        const geminiModalTitle = document.getElementById('gemini-modal-title');
+        const closeGeminiModalBtn = document.getElementById('close-gemini-modal');
+        const geminiFormView = document.getElementById('gemini-form-view');
+        const geminiLoadingView = document.getElementById('gemini-loading-view');
+        const geminiResultView = document.getElementById('gemini-result-view');
+        const geminiResultText = document.getElementById('gemini-result-text');
+        const geminiCopyBtn = document.getElementById('gemini-copy-btn');
+        const geminiBackBtn = document.getElementById('gemini-back-btn');
+
+        const ICONS = {
+            "modulo1": `<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>`,
+            "modulo2": `<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>`,
+            "modulo3": `<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>`,
+            "modulo4": `<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>`,
+            "modulo5": `<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>`,
+            "modulo6": `<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>`,
+        };
+        
+        // --- LÓGICA DE LA API DE GEMINI ---
+
+        async function callGeminiWithRetry(prompt, maxRetries = 3) {
+            const apiKey = ""; // No API key needed in this environment
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+            const payload = { contents: [{ parts: [{ text: prompt }] }] };
+            
+            for (let attempt = 0; attempt < maxRetries; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                    
+                    const result = await response.json();
+                    const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                    
+                    if (text) return text;
+                    throw new Error("No content received from API.");
+                } catch (error) {
+                    console.error(`Attempt ${attempt + 1} failed:`, error);
+                    if (attempt === maxRetries - 1) {
+                         return "Lo siento, no se pudo generar una respuesta en este momento. Por favor, inténtalo de nuevo más tarde.";
+                    }
+                    const delay = Math.pow(2, attempt) * 1000;
+                    await new Promise(res => setTimeout(res, delay));
+                }
+            }
+        }
+
+        function simpleMarkdownToHtml(text) {
+            let html = text
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                .split('\n').map(line => line.trim()).filter(line => line);
+            
+            let listOpen = false;
+            html = html.map(line => {
+                if (line.startsWith('* ')) {
+                    if (!listOpen) {
+                        listOpen = true;
+                        return '<ul><li>' + line.substring(2) + '</li>';
+                    }
+                    return '<li>' + line.substring(2) + '</li>';
+                } else {
+                    if (listOpen) {
+                        listOpen = false;
+                        return '</ul><p>' + line + '</p>';
+                    }
+                    return '<p>' + line + '</p>';
+                }
+            }).join('');
+            if (listOpen) html += '</ul>';
+
+            return html;
+        }
+
+        // --- LÓGICA DE LOS MODALES ---
+
+        function openDetailsModal(ficha) {
+            modalTitle.textContent = ficha.title;
+            let questionsHtml = ficha.questions.map(q => `<li>${q}</li>`).join('');
+            modalContent.innerHTML = `
+                ${ficha.detailedContent}
+                <div class="mt-8 bg-teal-50 border-l-4 border-teal-500 p-6 rounded-r-lg">
+                    <h3 class="font-bold text-teal-800 mb-3 text-lg">Para reflexionar...</h3>
+                    <ul class="space-y-2 text-teal-900">${questionsHtml}</ul>
+                </div>
+            `;
+            
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                modalPanel.classList.remove('opacity-0', 'scale-95');
+            }, 10);
+        }
+
+        function closeDetailsModal() {
+            modal.classList.add('opacity-0');
+            modalPanel.classList.add('opacity-0', 'scale-95');
+            setTimeout(() => modal.classList.add('hidden'), 300);
+        }
+
+        function openGeminiModal(type) {
+            geminiFormView.innerHTML = '';
+            
+            const commonInputClasses = "w-full p-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-teal-500 focus:border-teal-500";
+            const commonLabelClasses = "block text-sm font-medium text-slate-700 mb-1";
+            const commonButtonClasses = "w-full bg-[var(--color-secundario)] text-white font-bold py-2 px-4 rounded-lg hover:bg-[var(--color-secundario-hover)] transition-colors text-lg";
+
+            if (type === 'cv') {
+                geminiModalTitle.textContent = "✨ Asistente de Currículum";
+                geminiFormView.innerHTML = `
+                    <p class="mb-4 text-slate-600">Describe tu experiencia para adaptarla a una nueva oferta de trabajo.</p>
+                    <div>
+                        <label for="cv-puesto-anterior" class="${commonLabelClasses}">Tu último o principal puesto de trabajo:</label>
+                        <input type="text" id="cv-puesto-anterior" class="${commonInputClasses}" placeholder="Ej: Camarero, Personal de limpieza">
+                    </div>
+                    <div class="mt-4">
+                        <label for="cv-puesto-nuevo" class="${commonLabelClasses}">Puesto al que quieres optar:</label>
+                        <input type="text" id="cv-puesto-nuevo" class="${commonInputClasses}" placeholder="Ej: Recepcionista, Mozo de almacén">
+                    </div>
+                    <button id="gemini-generate-btn" class="mt-6 ${commonButtonClasses}">Generar Sugerencias</button>
+                `;
+            } else if (type === 'email') {
+                geminiModalTitle.textContent = "✨ Redactor de Emails Profesionales";
+                geminiFormView.innerHTML = `
+                    <p class="mb-4 text-slate-600">Crea un borrador profesional para comunicarte con empresas.</p>
+                    <div>
+                        <label for="email-tipo" class="${commonLabelClasses}">Tipo de email:</label>
+                        <select id="email-tipo" class="${commonInputClasses}">
+                            <option value="autocandidatura">Autocandidatura (presentarme a una empresa)</option>
+                            <option value="respuesta-oferta">Respuesta a una oferta de empleo</option>
+                            <option value="agradecimiento">Agradecimiento tras una entrevista</option>
+                        </select>
+                    </div>
+                    <div class="mt-4">
+                        <label for="email-puesto" class="${commonLabelClasses}">Puesto de interés:</label>
+                        <input type="text" id="email-puesto" class="${commonInputClasses}" placeholder="Ej: Administrativo, Conductor">
+                    </div>
+                     <div class="mt-4">
+                        <label for="email-nombre" class="${commonLabelClasses}">Tu nombre completo:</label>
+                        <input type="text" id="email-nombre" class="${commonInputClasses}" placeholder="Escribe tu nombre">
+                    </div>
+                    <button id="gemini-generate-btn" class="mt-6 ${commonButtonClasses}">Generar Borrador de Email</button>
+                `;
+            } else if (type === 'interview') {
+                geminiModalTitle.textContent = "✨ Preparador de Entrevistas";
+                 geminiFormView.innerHTML = `
+                    <p class="mb-4 text-slate-600">Practica las preguntas más comunes para una entrevista de trabajo.</p>
+                    <div>
+                        <label for="interview-puesto" class="${commonLabelClasses}">Puesto para el que te entrevistas:</label>
+                        <input type="text" id="interview-puesto" class="${commonInputClasses}" placeholder="Ej: Cajero/a, Ayudante de cocina">
+                    </div>
+                    <button id="gemini-generate-btn" class="mt-6 ${commonButtonClasses}">Generar Preguntas</button>
+                `;
+            }
+
+            document.getElementById('gemini-generate-btn').addEventListener('click', handleGeminiGeneration.bind(null, type));
+
+            geminiModal.classList.remove('hidden');
+            setTimeout(() => {
+                geminiModal.classList.remove('opacity-0');
+                geminiModalPanel.classList.remove('opacity-0', 'scale-95');
+            }, 10);
+        }
+
+        function closeGeminiModal() {
+            geminiModal.classList.add('opacity-0');
+            geminiModalPanel.classList.add('opacity-0', 'scale-95');
+            setTimeout(() => {
+                geminiModal.classList.add('hidden');
+                geminiFormView.classList.remove('hidden');
+                geminiLoadingView.classList.add('hidden');
+                geminiResultView.classList.add('hidden');
+            }, 300);
+        }
+
+        async function handleGeminiGeneration(type) {
+            let prompt = "";
+            if (type === 'cv') {
+                const puestoAnterior = document.getElementById('cv-puesto-anterior').value;
+                const puestoNuevo = document.getElementById('cv-puesto-nuevo').value;
+                if (!puestoAnterior || !puestoNuevo) { alert("Por favor, completa ambos campos."); return; }
+                prompt = `Actúa como un orientador laboral experto. Un usuario con experiencia como "${puestoAnterior}" quiere aplicar a un puesto de "${puestoNuevo}". Escribe 3 o 4 viñetas describiendo habilidades y tareas relevantes de su trabajo anterior, pero enfocadas y adaptadas para el nuevo puesto. Usa un lenguaje profesional pero sencillo.`;
+            } else if (type === 'email') {
+                const tipoEmail = document.getElementById('email-tipo').value;
+                const puesto = document.getElementById('email-puesto').value;
+                const nombre = document.getElementById('email-nombre').value;
+                if (!puesto || !nombre) { alert("Por favor, completa el puesto y tu nombre."); return; }
+                 prompt = `Actúa como un redactor profesional de recursos humanos. Escribe un borrador de correo electrónico de tipo "${tipoEmail}" para un candidato llamado "${nombre}" que está interesado en el puesto de "${puesto}". El tono debe ser formal, respetuoso y conciso. La estructura debe ser clara: saludo, cuerpo del mensaje y despedida. Deja espacios como "[Describir brevemente tu experiencia aquí]" o "[Nombre de la empresa]" para que el usuario complete.`;
+            } else if (type === 'interview') {
+                const puesto = document.getElementById('interview-puesto').value;
+                if (!puesto) { alert("Por favor, indica el puesto."); return; }
+                prompt = `Actúa como un entrevistador de recursos humanos. Genera 5 preguntas comunes de entrevista de trabajo para un puesto de "${puesto}". Después de cada pregunta, añade un breve consejo en cursiva sobre cómo responderla. Usa un lenguaje claro y alentador.`;
+            }
+
+            geminiFormView.classList.add('hidden');
+            geminiLoadingView.classList.remove('hidden');
+            geminiResultView.classList.add('hidden');
+
+            const result = await callGeminiWithRetry(prompt);
+            geminiResultText.innerHTML = simpleMarkdownToHtml(result);
+
+            geminiLoadingView.classList.add('hidden');
+            geminiResultView.classList.remove('hidden');
+        }
+
+        // --- LÓGICA DE RENDERIZADO DE VISTAS ---
+
+        function showView(viewId) {
+            mainContent.innerHTML = ''; 
+            const templateId = cursoContenido[viewId] ? 'module-template' : 'welcome-template';
+            const template = document.getElementById(templateId);
+            const viewNode = template.content.cloneNode(true);
+
+            if (cursoContenido[viewId]) {
+                const moduleData = cursoContenido[viewId];
+                viewNode.querySelector('[data-content="title"]').textContent = moduleData.title;
+                viewNode.querySelector('[data-content="subtitle"]').textContent = moduleData.subtitle;
+                
+                const accordionContainer = viewNode.querySelector('[data-content="accordion"]');
+                moduleData.fichas.forEach(ficha => {
+                    const item = document.createElement('div');
+                    item.className = 'accordion-item border border-[var(--color-borde)] bg-white rounded-lg shadow-sm overflow-hidden';
+                    
+                    let geminiButtonHtml = '';
+                    if (ficha.geminiFeature) {
+                        geminiButtonHtml = `<button class="gemini-btn text-sm bg-[var(--color-secundario)] text-white font-bold py-2 px-4 rounded-lg hover:bg-[var(--color-secundario-hover)] transition-colors" data-gemini-type="${ficha.geminiFeature.type}">${ficha.geminiFeature.buttonText}</button>`;
+                    }
+
+                    item.innerHTML = `
+                        <button class="accordion-header w-full flex justify-between items-center text-left p-5 hover:bg-slate-50 transition-colors">
+                            <span class="font-bold text-lg text-slate-700">${ficha.title}</span>
+                            <span class="accordion-arrow transition-transform duration-300">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+                            </span>
+                        </button>
+                        <div class="accordion-content bg-slate-50 border-t border-[var(--color-borde)]">
+                            <p class="text-slate-600 mb-4">${ficha.content}</p>
+                            <div class="flex flex-wrap gap-2">
+                                <button class="saber-mas-btn text-sm bg-[var(--color-primario)] text-white font-bold py-2 px-4 rounded-lg hover:bg-[var(--color-primario-hover)] transition-colors" data-module-id="${viewId}" data-ficha-id="${ficha.id}">Saber más...</button>
+                                ${geminiButtonHtml}
+                            </div>
+                        </div>
+                    `;
+                    accordionContainer.appendChild(item);
+                });
+            }
+            mainContent.appendChild(viewNode);
+            
+            document.querySelectorAll('.nav-button').forEach(button => {
+                button.classList.toggle('active', button.dataset.view === viewId);
+            });
+        }
+        
+        // --- INICIALIZACIÓN Y EVENT LISTENERS ---
+        
+        for (const moduleId in cursoContenido) {
+            const module = cursoContenido[moduleId];
+            const button = document.createElement('button');
+            button.className = 'nav-button flex items-center justify-center font-bold py-2 px-4 rounded-lg transition-all duration-300';
+            button.dataset.view = moduleId;
+            button.innerHTML = `${ICONS[moduleId] || ''} Módulo ${moduleId.replace('modulo', '')}`;
+            topNav.appendChild(button);
+        }
+
+        topNav.addEventListener('click', (e) => {
+            const button = e.target.closest('.nav-button');
+            if (button) showView(button.dataset.view);
+        });
+        
+        mainContent.addEventListener('click', (e) => {
+            const header = e.target.closest('.accordion-header');
+            if (header) {
+                const item = header.parentElement;
+                item.parentElement.querySelectorAll('.accordion-item.open').forEach(openItem => {
+                    if (openItem !== item) openItem.classList.remove('open');
+                });
+                item.classList.toggle('open');
+            }
+
+            const saberMasBtn = e.target.closest('.saber-mas-btn');
+            if(saberMasBtn){
+                const moduleId = saberMasBtn.dataset.moduleId;
+                const fichaId = saberMasBtn.dataset.fichaId;
+                const ficha = cursoContenido[moduleId].fichas.find(f => f.id === fichaId);
+                if(ficha) openDetailsModal(ficha);
+            }
+
+            const geminiBtn = e.target.closest('.gemini-btn');
+            if (geminiBtn) {
+                openGeminiModal(geminiBtn.dataset.geminiType);
+            }
+        });
+
+        closeModalBtn.addEventListener('click', closeDetailsModal);
+        modal.addEventListener('click', (e) => {
+            if(e.target === modal) closeDetailsModal();
+        });
+        
+        closeGeminiModalBtn.addEventListener('click', closeGeminiModal);
+        geminiModal.addEventListener('click', (e) => {
+            if(e.target === geminiModal) closeGeminiModal();
+        });
+        
+        geminiBackBtn.addEventListener('click', () => {
+            geminiResultView.classList.add('hidden');
+            geminiFormView.classList.remove('hidden');
+        });
+
+        geminiCopyBtn.addEventListener('click', () => {
+            const textToCopy = geminiResultText.innerText;
+            const textArea = document.createElement("textarea");
+            textArea.value = textToCopy;
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                geminiCopyBtn.textContent = '¡Copiado!';
+                setTimeout(() => { geminiCopyBtn.textContent = 'Copiar Texto'; }, 2000);
+            } catch (err) {
+                console.error('No se pudo copiar el texto', err);
+            }
+            document.body.removeChild(textArea);
+        });
+
+        showView('welcome');
+    });
+    </script>
+</body>
+</html>
+
